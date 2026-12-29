@@ -1,0 +1,59 @@
+{
+ "checksum": "9ca2f596eaae4f7c5ee88a1ba1a36a3e4227ed7ad747fbf85f85f6482fafacb2",
+ "controller": "unitree_leg_policy+arm_servos",
+ "created": 1797727167.7311401,
+ "evidence": {
+  "mujoco_version": "4.2.0",
+  "n_pass": 1,
+  "n_trials": 1,
+  "tilt_max_deg": 0.0,
+  "timestamps": [
+   1797727167.7709792
+  ],
+  "worst_margin": 0.4007999999999998
+ },
+ "id": "wave_right",
+ "payload": {
+  "keyframes": [
+   {
+    "joints": {
+     "right_arm": [
+      -2.6884,
+      -1.2249,
+      1.2097,
+      0.9765,
+      -0.715,
+      0.0811,
+      -0.9475
+     ]
+    },
+    "t": 0.8
+   }
+  ],
+  "type": "keyframes"
+ },
+ "preconditions": {
+  "pelvis_height_range": [
+   0.5,
+   0.9
+  ],
+  "tilt_max_deg": 10.0
+ },
+ "purpose": "Raise the right arm and wave as a greeting.",
+ "robot": {
+  "model": "unitree_g1 (mujoco_menagerie)",
+  "model_sha256": "106adfe8ad759da081d4eaef3a34fc28d6c4c99f3c7f4a385decbac402a51489"
+ },
+ "schema": 1,
+ "stale_reason": null,
+ "status": "verified",
+ "trigger": {
+  "intent": "GREETING",
+  "keywords": [
+   "wave",
+   "hello",
+   "greet"
+  ]
+ },
+ "version": 1
+}

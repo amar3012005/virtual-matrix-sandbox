@@ -1,0 +1,36 @@
+# Only our own code and notes go in. Everything else stays on the development machine.
+*
+!*/
+!.gitignore
+!*.py
+!*.sh
+!*.cpp
+!*.h
+!*.md
+!*.html
+!*.js
+!*.xml
+!requirements.txt
+!guard_pose.json
+!skills_db/**
+!teach/restack/**/*.json
+!teach/out/restack/explore/best_skill/**
+
+# never
+third_party/
+.venv/
+logs/
+virtual_matrix/logs/
+models/
+__pycache__/
+*.pyc
+.claude/
+**/.icarus/
+**/icarus_*/
+*.token
+.env*
+MUJOCO_LOG.TXT
+teach/out/*
+!teach/out/restack/
+teach/out/restack/*
+!teach/out/restack/explore/

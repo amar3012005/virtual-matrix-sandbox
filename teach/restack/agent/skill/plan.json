@@ -1,0 +1,59 @@
+[
+ {
+  "step": "Know where I am and what I see",
+  "state": "done",
+  "result": "6 of 6 layouts looked at"
+ },
+ {
+  "step": "Find every part and name it",
+  "state": "done",
+  "result": "30 of 30 parts in 6 layouts"
+ },
+ {
+  "step": "Read which part each number wants",
+  "state": "done",
+  "result": "36 of 36 plates in 6 layouts, looks again when unsure"
+ },
+ {
+  "step": "Walk up to one part",
+  "state": "done",
+  "result": "stands close enough on both shelves"
+ },
+ {
+  "step": "Bring my hand beside it",
+  "state": "done",
+  "result": "within 1 cm"
+ },
+ {
+  "step": "Close, feel, correct",
+  "state": "done",
+  "result": "palm follows while closing, stays and retries"
+ },
+ {
+  "step": "Lift and pull back to my chest",
+  "state": "done",
+  "result": "28 of 30, 27 on the first try"
+ },
+ {
+  "step": "Carry it to the right number",
+  "state": "practising",
+  "result": "palm up; piston, shock absorber and bracket arrive, filter and gear shaft creep out"
+ },
+ {
+  "step": "Set it down in the frame",
+  "state": "practising",
+  "result": "13 of 30 full trips placed right"
+ },
+ {
+  "step": "Let go and step my arm out",
+  "state": "practising"
+ },
+ {
+  "step": "Notice a dropped part and deal with it",
+  "state": "todo"
+ },
+ {
+  "step": "All five, one after another",
+  "state": "todo"
+ }
+]

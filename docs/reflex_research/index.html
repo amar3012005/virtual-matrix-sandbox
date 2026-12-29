@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reflexes for robots: who has built them, and what is left</title>
+<style>
+:root{--bg:#fbfbf9;--ink:#1c2321;--mut:#5d6763;--line:#dcdfda;--hot:#b8401f;--hotbg:#fbece6;--cold:#2b5f78;--coldbg:#e8f0f4;--ok:#2d6a45}
+@media(prefers-color-scheme:dark){:root{--bg:#151918;--ink:#e8ebe8;--mut:#a0aaa5;--line:#333b38;--hot:#f08a68;--hotbg:#38211a;--cold:#8cc2dc;--coldbg:#1a2c35;--ok:#86cc9f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Avenir Next",Avenir,"Segoe UI",sans-serif}
+main{max-width:920px;margin:0 auto;padding:56px 24px 96px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-.02em;margin:0 0 16px;text-wrap:balance}
+h2{font-size:25px;line-height:1.25;margin:60px 0 10px;letter-spacing:-.01em}h3{font-size:18px;margin:26px 0 4px}
+p,li{max-width:70ch}p{margin:10px 0}.lead{font-size:20px;line-height:1.5}.mut,small{color:var(--mut)}a{color:var(--cold)}
+ul,ol{padding-left:22px}li{margin:7px 0}
+.wrap{overflow-x:auto;margin:18px 0}table{border-collapse:collapse;width:100%;min-width:680px;font-size:15px;line-height:1.45}
+th{text-align:left;color:var(--mut);font-weight:600;border-bottom:2px solid var(--line);padding:8px 14px 8px 0}
+td{vertical-align:top;border-bottom:1px solid var(--line);padding:11px 14px 11px 0;font-variant-numeric:tabular-nums}
+.t{font-size:12.5px;font-weight:600;white-space:nowrap}.p{color:var(--ok)}.n{color:var(--hot)}
+.box{background:var(--coldbg);border-radius:10px;padding:16px 22px;margin:22px 0}.box.h{background:var(--hotbg)}
+svg{width:100%;height:auto;display:block;margin:22px 0}svg text{font:15px "Avenir Next",Avenir,"Segoe UI",sans-serif;fill:var(--ink)}svg .s{fill:var(--mut);font-size:13px}
+</style></head><body><main>
+<h1>Reflexes for robots: who has built them, and what is left</h1>
+<p class="lead">Your idea holds up, and parts of it already work on real robots. One team has put a touch reflex on a real Unitree G1 that moves the motors within 10 thousandths of a second. I found nobody who has built the whole thing: a hand that saves a slipping object by feel, body parts that switch on only when needed, and practised skills that sink down into the automatic layer.</p>
+<p class="mut">23 December 2026. Sixteen research agents read papers, code and product pages; their notes are in the <code>notes</code> folder beside this page.</p>
+
+<h2>The answer in five lines</h2>
+<ol>
+<li><b>Fast reflexes on a humanoid exist.</b> ReflexArc (November 2026) did it on a G1 for bumps and touches, not for grip.</li>
+<li><b>Slip reflexes exist on robot hands, and are sold in prosthetic hands.</b> The fast ones with published numbers use special touch sensors.</li>
+<li><b>A lower layer can fight you.</b> A body controller can read a reflex as an error and cancel it. This is the main engineering trap.</li>
+<li><b>"Hand first, then neighbours" needs a change.</b> The evidence favours a quick local reaction with the neighbours joining early, together, instead of waiting for the hand to fail.</li>
+<li><b>Start with grip.</b> In our simulator the finger motors are separate from the body controller, so nothing can cancel a grip reflex, and it needs no training.</li>
+</ol>
+
+<h2>How to read the numbers</h2>
+<p><span class="t p">Checked</span> means I found the number in the paper's own text. <span class="t n">Notes only</span> means a research agent reported it and I did not confirm it. "Real" means a physical robot, "sim" means simulation. Results from different papers use different robots and tests, so they can't be ranked against each other.</p>
+
+<h2>Where a reflex layer sits</h2>
+<svg viewBox="0 0 880 318" role="img" aria-label="Four layers from slow planning to motors, with the reflex layer between the skill and the motors">
+<g fill="none" stroke="var(--line)" stroke-width="1.5"><rect x="1" y="1" width="640" height="62" rx="9"/><rect x="1" y="85" width="640" height="62" rx="9"/><rect x="1" y="253" width="640" height="62" rx="9"/></g>
+<rect x="1" y="169" width="640" height="62" rx="9" fill="var(--hotbg)" stroke="var(--hot)" stroke-width="1.5"/>
+<text x="22" y="28" font-weight="600">Thinking</text><text x="22" y="49" class="s">Decides what to do: "pick up the ball"</text><text x="662" y="38">seconds</text>
+<text x="22" y="112" font-weight="600">Skill and balance</text><text x="22" y="133" class="s">Written skill code, plus SONIC, which moves the whole body</text><text x="662" y="122">20 ms per step</text>
+<text x="22" y="196" font-weight="600">Reflex (the missing layer)</text><text x="22" y="217" class="s">Slip: squeeze. Bump: give way. Stumble: step. Falling: protect.</text><text x="662" y="206">target: 2 to 10 ms</text>
+<text x="22" y="280" font-weight="600">Motors</text><text x="22" y="301" class="s">Unitree's software takes new commands 500 times a second</text><text x="662" y="290">2 ms per command</text>
+</svg>
+<p class="mut">1 ms is one thousandth of a second. SONIC's 50 steps a second and 500 commands a second are checked in the SONIC paper. The 2 to 10 ms target is my proposal.</p>
+
+<h2>Who has built what</h2>
+<div class="wrap"><table>
+<tr><th>Reflex</th><th>Best work found</th><th>What it achieved</th><th>Status</th></tr>
+<tr><td><b>Bump or touch</b></td><td><a href="https://arxiv.org/abs/2611.04424">ReflexArc</a>, real G1 with touch patches</td><td>Finds the contact within 5 ms and moves motors within 10 ms. First force peak 34.1% lower than the same reflex arriving 20 ms later. It covers only the patched body areas.</td><td class="t p">Checked, real</td></tr>
+<tr><td><b>Slip</b></td><td><a href="https://arxiv.org/abs/2609.15910">SlipSense</a>, real five-finger hand</td><td>Detected 100 of 100 slips and prevented 95 of 100 losses. 76% of slips noticed within 23.1 ms. Needs special fingertip sensors.</td><td class="t p">Checked, real</td></tr>
+<tr><td><b>Slip, product</b></td><td><a href="https://www.ottobock.com/en-gb/product/8E2-61267">Ottobock prosthetic hands</a></td><td>The AutoGrasp feature senses an object starting to slip and tightens by itself. One of our agents reported that no such product exists; that was wrong.</td><td class="t n">Search summary of product pages</td></tr>
+<tr><td><b>Feeling without skin</b></td><td><a href="https://arxiv.org/abs/2607.03529">Current as Touch</a>, G1's own Dex3 hand</td><td>Estimates finger force from motor current, with a typical error of 10 grams. It has no slip reflex.</td><td class="t p">Checked, real</td></tr>
+<tr><td><b>Catching</b></td><td><a href="https://arxiv.org/abs/2610.12772">Reflex</a>, G1 catching thrown boxes</td><td>65% caught from 2.5 m and 40% from 5 m. Camera to motor takes about 69 ms.</td><td class="t p">Checked, real</td></tr>
+<tr><td><b>Push</b></td><td><a href="https://arxiv.org/abs/2604.22911">RecoverFormer</a>, G1 model</td><td>100% recovery up to 100 newtons, above 68% at 250 to 300. Not yet tried on a robot.</td><td class="t p">Checked, sim</td></tr>
+<tr><td><b>Dodging</b></td><td><a href="https://arxiv.org/abs/2612.08611">Punch evasion</a>, G1</td><td>19 of 25 punches handled safely, 2 falls, typical recovery in 0.47 s.</td><td class="t p">Checked, real</td></tr>
+<tr><td><b>Falling</b></td><td><a href="https://arxiv.org/abs/2511.18509">SafeFall</a>, G1</td><td>Sees a fall coming 410 ms ahead and cuts contact force by 68.3%. Those come mostly from simulation. On the real robot the impact was 22.1% smaller.</td><td class="t p">Checked, sim and real</td></tr>
+<tr><td><b>Fall and get up</b></td><td><a href="https://arxiv.org/abs/2511.07407">FIRM</a>, G1</td><td>10 of 10 on a flat mat and 8 of 10 on a slippery one. Unitree's own controller: 10 and 7.</td><td class="t p">Checked, real</td></tr>
+<tr><td><b>Getting up</b></td><td><a href="https://arxiv.org/abs/2502.12152">HumanUP</a>, G1</td><td>78.3% success against 41.7% for the maker's controller.</td><td class="t p">Checked, real</td></tr>
+<tr><td><b>Collision while working</b></td><td><a href="https://arxiv.org/abs/2601.14628">NeuroVLA</a>, two-arm robot</td><td>Recovered from 54.8% of collisions; the systems it was compared with recovered from none. The authors report withdrawal in under 50 ms.</td><td class="t p">Checked, real</td></tr>
+<tr><td><b>Carrying steadily</b></td><td><a href="https://arxiv.org/abs/2603.10306">SteadyTray</a>, G1 model</td><td>Success under pushes rose from 9.1% to 84.6% with a small correction layer on an unchanged walking controller.</td><td class="t p">Checked, sim</td></tr>
+</table></div>
+
+<h2>What the evidence says about your ideas</h2>
+<h3>Hot and cold body parts</h3>
+<p>I found no robot that wakes only the disturbed part, spreads to its neighbours when that fails, and leaves the rest alone. I also found nothing where a part becomes "hot" because it is moving fast, such as a kicking leg.</p>
+<p>Three findings argue against strict one-by-one spreading:</p>
+<ul>
+<li>ReflexArc's authors say a local chain of joints is often blocked by the rest of a humanoid's body. Their solver uses all 29 joints. <span class="t p">Checked</span></li>
+<li>People judging a real robot arm preferred a consistent shoulder-and-elbow withdrawal wherever it was touched. They rated it safest and most natural (<a href="https://arxiv.org/abs/2607.22249">15 people</a>). <span class="t p">Checked</span></li>
+<li>In humans, the first stretch reflex (20 to 45 ms) is local. The next one (around 50 to 100 ms) already accounts for how the whole arm moves (<a href="https://www.frontiersin.org/articles/10.3389/fnint.2014.00099/full">review</a>). <span class="t p">Checked</span></li>
+</ul>
+<div class="box"><b>My recommendation:</b> keep hot and cold as a dial instead of a switch. The touched part reacts at once, its neighbours join a moment later with a planned share, and the trunk and legs are always kept informed because they hold the balance.</div>
+
+<h3>Turning a practised skill into a reflex</h3>
+<p>The pieces exist separately. Several skills have been merged into one fast controller, small safety modules have been verified mathematically, and robots have grown skill libraries. I found nobody who takes skill code written by an AI, proves it, moves it into a fast automatic layer and then measures it again on a robot.</p>
+<p>Moving a skill down can damage it. In <a href="https://arxiv.org/abs/2505.11164">one study</a> performance dropped 10.4% on average, and success on new terrain was 14.9% until further training raised it to 94.9%. <span class="t p">Checked</span> So every promoted skill must be tested again.</p>
+
+<h3>Football, salsa and other fast movement</h3>
+<p>No paper we read reports the size of the push, the recovery time and the success rate together, on a real robot, during fast movement. That makes it a good test for you to define.</p>
+
+<h3>Does every robot need this?</h3>
+<p>Robots that touch things, carry things or balance have a strong case. A machine doing slow, fenced-off, predictable work may not need it. None of this evidence proves "every".</p>
+
+<h2>The trap: a lower layer that cancels the reflex</h2>
+<p>SONIC's job is to follow a planned movement. If a reflex pulls the arm away, SONIC can see that as a mistake and push it back. ReflexArc met this problem and trained the controller to look past the reflex. In its test without reflexes in training, survival fell to 82.0%. <span class="t p">Checked</span></p>
+<p>The closest work to our setup is <a href="https://arxiv.org/abs/2610.26043">OmniInteract</a>. It leaves SONIC unchanged and adds a small, limited correction on top, running on two real G1 robots. <span class="t p">Checked</span></p>
+<div class="wrap"><table><tr><th>Two robots together</th><th>Attempts</th><th>SONIC alone</th><th>With the added correction</th></tr>
+<tr><td>High five</td><td>14</td><td>28.6%</td><td>85.7%</td></tr><tr><td>Hug</td><td>22</td><td>22.7%</td><td>72.7%</td></tr><tr><td>Shoulder hold</td><td>18</td><td>11.1%</td><td>77.8%</td></tr></table></div>
+<p>That correction layer was trained, so it is a later step for us.</p>
+
+<h2>What this means for our robot</h2>
+<p>The ball skill scored 18 of 20. In both failures the ball moved while the hand was closing. The skill closes on a fixed one-second schedule and then holds a constant squeeze, so it never reacts to what the fingers feel.</p>
+<p>No single squeeze suits every ball in our tests:</p>
+<div class="wrap"><table><tr><th>Squeeze setting</th><th>0.72</th><th>0.80</th><th>0.88</th><th>0.96</th></tr>
+<tr><td>Normal ball (58 g)</td><td>6 of 6</td><td>5 of 6</td><td>1 of 6</td><td>0 of 6</td></tr><tr><td>Heavy ball (700 g)</td><td>0 of 2</td><td>4 of 6</td><td>3 of 6</td><td>4 of 6</td></tr></table></div>
+<div class="box h"><b>Still a guess:</b> a grip reflex should help here, but we have not tested it. Too much force makes the normal ball fail, so "squeeze harder" alone would be the wrong reflex. It has to add force gently and stop early. A fixed 0.80 also does fairly well on both balls, so the gain could be small.</div>
+
+<h2>What to build, in order</h2>
+<h3>Now, with no training</h3>
+<ol>
+<li><b>Grip reflex.</b> Feel finger force during closing and lifting, even out the fingers, add a little squeeze when the load slips, and stop at a limit. Compare with and without it on the same 40 ball positions, with light and heavy balls.</li>
+<li><b>Honest delays.</b> Repeat with sensor delay and noise. We found no published figure for the G1's delay from finger sensor to motor, so it has to be measured on a real robot.</li>
+<li><b>Bump reflex by changing the plan.</b> Move the target SONIC is following instead of fighting SONIC. This may react too slowly, which is what the test should show.</li>
+</ol>
+<h3>Later, needs training or a real robot</h3>
+<ol start="4">
+<li>A small, limited correction on top of unchanged SONIC, as OmniInteract does.</li>
+<li>Protective falling, reusing SafeFall's idea of acting only when a fall can't be avoided.</li>
+<li>Catching in mid-air. Leave this until last: 65% from 2.5 m is the best real G1 figure we found.</li>
+</ol>
+
+<h2>What could be new</h2>
+<ul>
+<li>A slip reflex on a humanoid's hand using only its own motor signals, with no touch skin.</li>
+<li>Body parts that become ready because of contact <em>or</em> motion, with neighbours joining early.</li>
+<li>Skill code written by an AI, promoted to a fast reflex and tested again on a real robot.</li>
+<li>A shared test that reports push size, recovery time and success during fast movement.</li>
+</ul>
+<p>These are gaps in what we found, not proof that nobody has done them. We did not run a proper patent search, some papers were blocked, and companies often do not publish.</p>
+
+<h2>What to be careful about</h2>
+<ul>
+<li>Many strong results are simulation only, and real-robot tests are often just 10 to 25 tries.</li>
+<li>Sources disagree on the G1 knee limit: Unitree lists 90 or 120 newton-metres, while our simulator model allows 139. <span class="t n">Notes, our model checked</span></li>
+<li>The G1 hand's touch sensors are optional. Check which version you would have. <span class="t n">Notes only</span></li>
+<li>Several statements in the agents' notes turned out wrong when I checked them, including two "nobody has done this" claims, so treat the raw notes as leads.</li>
+</ul>
+</main></body></html>

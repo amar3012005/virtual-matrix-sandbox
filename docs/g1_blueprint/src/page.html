@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G1 blueprint: the robot, the sandbox, the plan (SINGULANCE)</title>
+
+<!-- ============================================================
+     RESULTS THAT ARE STILL RUNNING. Fill these in; null shows "test running".
+     Edit them in ../index.html (the built page). build.py keeps the block between the two markers.
+       ball:    { score: 0, outOf: 20, video: "", note: "" }              score = successes on the unseen layouts
+       futures: { speed: "", without: "", withTen: "", note: "" }         speed = measured, e.g. "3x real time"
+       memory:  { without: "", withMemory: "", note: "" }                 ICARUS test on the G1 sandbox
+     A video path is relative to this folder.
+     ============================================================ -->
+<!-- RESULTS:BEGIN -->
+<script>
+window.RESULTS = {
+  ball: null,
+  futures: null,
+  memory: null
+};
+</script>
+<!-- RESULTS:END -->
+
+<style>
+:root{
+  --bg:#061428; --panel:#0a1d38; --panel2:#0d2444; --line:#4a9fc4; --cyan:#8adcf7; --ink:#e2f1fc; --mute:#9cbdd6;
+  --arc:#ffb454; --bad:#f08a74; --good:#7fd6a5; --s1:#1f9fd0; --s0:#c9822b;
+  --head:"DIN Alternate","DIN Next","Bahnschrift","Avenir Next",system-ui,sans-serif;
+  --body:"Avenir Next","Segoe UI",system-ui,sans-serif;
+  --hand:"Bradley Hand","Segoe Print","Noteworthy",cursive;
+  --num:"Menlo","Consolas",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:56px}
+body{margin:0;color:var(--ink);font:16px/1.55 var(--body);background-color:var(--bg);
+  background-image:linear-gradient(rgba(138,220,247,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(138,220,247,.075) 1px,transparent 1px),
+    linear-gradient(rgba(138,220,247,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(138,220,247,.03) 1px,transparent 1px);
+  background-size:100px 100px,100px 100px,20px 20px,20px 20px}
+h1,h2,h3,h4{font-family:var(--head);font-weight:600;line-height:1.12;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(2.1rem,5vw,3.2rem);margin-bottom:.25em}
+h2{font-size:clamp(1.7rem,4vw,2.5rem)}
+h3{font-size:1.28rem;color:var(--cyan)}
+p{margin:0 0 .8em;max-width:68ch}
+a{color:var(--cyan)}
+button,select,input{font:inherit;color:var(--ink)}
+button,select{background:var(--panel2);border:1px solid var(--line);border-radius:2px;padding:6px 12px;cursor:pointer;min-height:36px}
+button:hover{border-color:var(--cyan)}
+button[aria-pressed="true"]{background:#12497a;border-color:var(--cyan)}
+:focus-visible{outline:2px solid var(--arc);outline-offset:2px}
+input[type=range]{accent-color:var(--cyan);width:100%;min-width:0}
+.wrap{max-width:1160px;margin:0 auto;padding:0 18px}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;z-index:20;background:var(--panel);padding:8px}
+nav{position:sticky;top:0;z-index:10;background:rgba(6,20,40,.94);border-bottom:1px solid var(--line)}
+nav ol{display:flex;gap:2px;margin:0 auto;padding:6px 10px;list-style:none;overflow-x:auto;max-width:1160px}
+nav a{display:block;white-space:nowrap;text-decoration:none;padding:5px 10px;font:600 15px var(--head);color:var(--mute);border-bottom:2px solid transparent}
+nav a:hover,nav a.on{color:var(--ink);border-color:var(--arc)}
+.sheet{position:relative;border:1px solid var(--line);outline:1px solid rgba(74,159,196,.45);outline-offset:4px;background:rgba(10,29,56,.82);padding:26px 26px 30px;margin:38px 0}
+.sheetno{position:absolute;right:-1px;top:-1px;border:1px solid var(--line);padding:2px 10px;font:15px var(--num);color:var(--mute);background:var(--bg)}
+.sheet>h2{padding-right:80px}
+.lede{font-size:1.1rem;color:var(--ink)}
+.note{font-family:var(--hand);font-size:19px;line-height:1.35;color:#ffd9a3;border-left:2px solid var(--arc);padding-left:12px;margin:14px 0;max-width:52ch}
+.gk{color:var(--mute);font-size:15px}
+.tag{display:inline-block;font:15px var(--body);border:1px dashed var(--mute);color:var(--mute);padding:0 6px;border-radius:2px;white-space:nowrap}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums}
+.cols{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));align-items:start}
+.box{border:1px solid rgba(74,159,196,.55);background:rgba(6,20,40,.55);padding:16px}
+.box h3{margin-bottom:.35em}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid rgba(74,159,196,.3);vertical-align:top}
+th{font-family:var(--head);color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+details>summary{cursor:pointer;color:var(--cyan);padding:6px 0;font-size:15px}
+
+/* hero */
+.hero{padding-top:18px}.hero .lede{max-width:92ch;font-size:1.05rem;margin:0}
+#machine{margin-top:20px;padding-top:18px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px;align-items:stretch}
+.viewer{position:relative;border:1px solid var(--line);background:radial-gradient(circle at 50% 45%,rgba(31,120,170,.2),transparent 62%),rgba(4,14,30,.72);min-height:max(480px,calc(100vh - 385px));max-height:860px}
+.viewer canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:pan-y;cursor:grab}
+.viewer canvas:active{cursor:grabbing}
+.tip{position:absolute;pointer-events:none;background:#04101f;border:1px solid var(--arc);padding:4px 8px;font-size:15px;display:none;white-space:nowrap;z-index:3}
+.scale{position:absolute;left:10px;bottom:8px;font:15px var(--num);color:var(--mute);pointer-events:none}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ctl-row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.ctl-row label{flex:0 0 auto;min-width:92px;font-size:15px;color:var(--mute)}
+.readout{border:1px solid rgba(74,159,196,.55);padding:12px 14px;background:rgba(6,20,40,.6);min-height:150px}
+.readout h3{margin:0 0 4px}
+.readout dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:6px 0 0;font-size:15px}
+.readout dt{color:var(--mute)}.readout dd{margin:0;font-family:var(--num)}
+.titleblock{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);margin-top:14px;font-size:15px}
+.titleblock div{padding:6px 10px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.titleblock span{display:block;color:var(--mute);font-size:15px}
+
+/* joint map */
+.groups{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}
+.jg button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;margin:4px 0;font-size:15px;background:transparent;border-color:rgba(74,159,196,.35)}
+.jg button span:last-child{font-family:var(--num);color:var(--mute);font-size:15px}
+.jg .pn{font-family:var(--num);color:var(--line)}
+.big{font:600 3rem/1 var(--head);color:var(--cyan)}
+
+/* diagrams */
+svg text{fill:var(--ink);font-family:var(--body)}
+.dia{display:block;width:100%;height:auto}
+.pd-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+#pdsvg{touch-action:none;width:100%;height:auto;max-height:420px}
+.eq{font-family:var(--num);font-size:clamp(.95rem,2.6vw,1.15rem);border:1px solid var(--line);padding:10px 12px;line-height:1.9;overflow-wrap:anywhere}
+.eq b{color:var(--arc);font-weight:400}
+
+/* layer stack */
+.stack{position:relative;max-width:880px;margin:18px auto 0;padding:0 0 0 0}
+.layer{display:grid;grid-template-columns:150px minmax(0,1fr) 120px;gap:14px;align-items:center;position:relative}
+.layer svg{width:150px;height:auto;display:block}
+.layer h4{margin:0;font-size:1.15rem}
+.layer p{margin:2px 0 0;font-size:15px;color:var(--mute)}
+.rate{font-family:var(--num);font-size:15px;color:var(--arc);text-align:right}
+.link{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center;min-height:38px}
+.link .wire{height:38px;width:2px;margin:0 auto;background:repeating-linear-gradient(var(--line) 0 6px,transparent 6px 12px);position:relative}
+.link .wire i{position:absolute;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--arc);animation:drop 1.6s linear infinite}
+.link span{font:15px var(--num);color:var(--cyan)}.link span:not(:empty)::before{content:"passes down: ";color:var(--mute)}
+@keyframes drop{from{top:-4px;opacity:1}to{top:34px;opacity:.4}}
+.layer.on polygon.top{fill:#1a5d94}
+.loopback{margin:10px auto 0;max-width:880px;border:1px dashed var(--arc);padding:8px 12px;font-size:15px;color:#ffd9a3}
+.iso .top{fill:#123a63;stroke:var(--cyan)}.iso .l{fill:#0b2746;stroke:var(--line)}.iso .r{fill:#0e2f54;stroke:var(--line)}
+.iso path,.iso line,.iso circle,.iso rect{vector-effect:non-scaling-stroke}
+
+/* flow */
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:14px 0}
+.step{border:1px solid var(--line);border-right:0;padding:10px;background:rgba(6,20,40,.6);position:relative}
+.step:last-child{border-right:1px solid var(--line)}
+.step svg{width:100%;max-width:130px;height:auto;display:block;margin:0 auto 6px;fill:none;stroke:var(--cyan);stroke-width:1.6}
+.step b{display:block;font:600 1.05rem var(--head)}
+.step small{display:block;font-size:15px;color:var(--mute);line-height:1.4}
+
+/* charts */
+.chart{border:1px solid rgba(74,159,196,.55);background:var(--panel);padding:16px;min-width:0}
+.chart h3{margin-bottom:2px}
+.chart .sub{color:var(--mute);font-size:15px;margin-bottom:8px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;margin:6px 0 10px}
+.legend i{display:inline-block;width:14px;height:10px;margin-right:6px;border-radius:0 2px 2px 0}
+.row{margin:10px 0}
+.row .rl{font-size:15px;margin-bottom:3px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:8px;align-items:center;margin:2px 0}
+.bar .track{height:13px;background:rgba(138,220,247,.07);border-left:1px solid var(--line);position:relative}
+.bar .fill{height:100%;border-radius:0 4px 4px 0;min-width:2px}
+.bar .v{font:15px var(--num);color:var(--ink)}
+.bar:hover .fill{filter:brightness(1.25)}
+
+/* timeline */
+.tl{list-style:none;margin:10px 0 0;padding:0;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 14px 20px}
+.tl li::before{content:"";position:absolute;left:-7px;top:6px;width:10px;height:10px;border:2px solid var(--cyan);background:var(--bg);border-radius:50%}
+.tl li.f::before{border-color:var(--bad)}
+.tl b{font-family:var(--head);font-size:1.08rem}
+.tl time{font:15px var(--num);color:var(--mute);margin-right:8px}
+.fails{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}
+.fail{border:1px solid var(--bad);padding:12px 14px;background:rgba(80,28,20,.2)}
+.fail .big{color:var(--bad);font-size:2.2rem}
+.fail p{font-size:15px;margin:6px 0 0}
+
+/* board */
+.board{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))}
+.ev{border:1px solid var(--line);padding:14px;background:rgba(6,20,40,.6)}
+.ev.yes{border-color:var(--good)} .ev.no{border-style:dashed;border-color:var(--bad)}
+.status{font:600 15px var(--head);display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.ev.yes .status{color:var(--good)} .ev.no .status{color:var(--bad)}
+.ev ul{margin:6px 0 0;padding-left:18px;font-size:15px}
+
+/* ball */
+.ball{border:2px solid var(--arc);padding:18px;background:rgba(60,38,10,.14)}
+.state{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--arc);padding:5px 14px;font:600 1.1rem var(--head);color:var(--arc)}
+.reactor{width:18px;height:18px;border-radius:50%;border:2px solid var(--arc);box-shadow:0 0 0 3px rgba(255,180,84,.18),inset 0 0 6px var(--arc)}
+.running .reactor{animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(255,180,84,0),inset 0 0 10px var(--arc)}}
+.ball video{max-width:100%;border:1px solid var(--line);margin-top:10px}
+footer{color:var(--mute);font-size:15px;padding:10px 0 50px}
+
+#raxflow{grid-template-columns:repeat(4,minmax(0,1fr))}
+.idea{margin:0 0 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--mute)}
+.badge{display:inline-block;font:600 15px var(--head);padding:1px 8px;white-space:nowrap;letter-spacing:.02em}
+.badge.m{color:var(--good);border:1px solid var(--good)}
+.badge.t{color:var(--arc);border:1px solid var(--arc);background:rgba(255,180,84,.1)}
+.badge.h{color:#f4a593;border:1px dashed var(--bad)}
+.key{font-size:15px;color:var(--mute);line-height:2}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.navpart{color:var(--arc);align-self:center;padding:0 4px;white-space:nowrap}
+.sand{border-style:dashed}
+.twin,.fence{display:grid;grid-template-columns:minmax(0,1fr) 120px minmax(0,1fr);gap:0;align-items:stretch;margin:16px 0}
+.same{display:flex;align-items:center;justify-content:center;position:relative;color:var(--arc);font:600 1.1rem var(--head)}
+.same::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px dashed var(--arc)}
+.same span{background:var(--panel);position:relative;padding:0 8px}
+.wall{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;color:var(--arc);font-size:15px;background:repeating-linear-gradient(45deg,transparent 0 9px,rgba(255,180,84,.22) 9px 11px);border-block:2px solid var(--arc)}
+.wall span{background:var(--panel);padding:4px}
+.today{border-left:3px solid var(--arc);padding:6px 14px;margin:14px 0;max-width:80ch}
+.chain{list-style:none;padding:0;margin:16px 0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+.chain li{border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:rgba(6,20,40,.6)}
+.chain li span:not(.badge){font-size:15px;color:var(--mute)}
+.fut{margin:16px 0}
+.futview{position:relative;height:520px;border:1px solid var(--line);background:radial-gradient(ellipse at center,#0e2a4a,#050f20);overflow:hidden}
+#fc{width:100%;height:100%;display:block}
+#futlabels span{position:absolute;transform:translate(-50%,0);font:15px var(--num);padding:0 6px;border:1px solid var(--line);background:#04101f;white-space:nowrap}
+#futlabels span.win{border-color:var(--good);color:var(--good)} #futlabels span.no{color:var(--mute)}
+.illus{position:absolute;left:10px;bottom:6px;margin:0;font:15px var(--num);color:var(--arc)}
+#futcap{min-height:3.2em;margin:10px 0}
+.results{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));margin:14px 0}
+.res{border:2px solid var(--arc);padding:12px;background:rgba(60,38,10,.14)}
+.res b{display:block;font:600 1.3rem var(--head);color:var(--arc);margin:4px 0;overflow-wrap:anywhere}
+.res .reactor,.state .reactor{display:inline-block;flex:none;vertical-align:-3px;margin-right:6px}
+.res small{display:block;font-size:15px;color:var(--mute)}
+.loop{list-style:none;padding:0;margin:16px auto;max-width:640px}
+.loop .node{border:1px solid var(--line);padding:10px 14px;background:rgba(6,20,40,.6)}
+.loop .node b{display:block;font:600 1.1rem var(--head)} .loop .node span{font-size:15px;color:var(--mute)}
+.loop .arrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0 8px 22px;margin-left:14px;border-left:2px solid var(--line);font-size:15px;color:var(--mute)}
+@media (max-width:860px){
+  .twin,.fence{grid-template-columns:minmax(0,1fr)}
+  .same{min-height:56px} .same::before{left:50%;right:auto;top:0;bottom:0;border-top:0;border-left:2px dashed var(--arc)}
+  .wall{border-block:0;border-inline:2px solid var(--arc);min-height:80px}
+  .futview{height:640px}
+  .hero-grid,.pd-grid{grid-template-columns:minmax(0,1fr)}
+  .viewer{order:-1;min-height:430px;height:66vh}
+  .flow,#raxflow{grid-template-columns:minmax(0,1fr)}
+  .step{min-width:0}
+  .step{display:grid;grid-template-columns:92px 1fr;column-gap:12px;border-right:1px solid var(--line);border-bottom:0;align-items:center}
+  .step:last-child{border-bottom:1px solid var(--line)}
+  .step svg{grid-row:span 2}
+  .titleblock{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:620px){
+  .wrap{padding:0 12px}
+  .sheet{padding:30px 14px 20px}
+  .sheet>h2{padding-right:0}
+  .layer{grid-template-columns:72px minmax(0,1fr);gap:10px}
+  .layer svg{width:72px}
+  .rate{grid-column:2;text-align:left}
+  .ballsvg text{font-size:21px}
+  #pdsvg text{font-size:18px!important}
+  .link{padding:8px 0}
+  table.stackt tr{display:block;padding:8px 0;border-bottom:1px solid rgba(74,159,196,.3)}
+  table.stackt tr:first-child{display:none}
+  table.feed td:nth-child(3)::before{content:"In simulation: "} table.feed td:nth-child(4)::before{content:"On a real G1: "}
+  table.stackt td{display:block;border:0;padding:1px 0}
+  table.stackt td:first-child{font-family:var(--head);color:var(--cyan);font-size:17px}
+  .link{grid-template-columns:72px minmax(0,1fr);gap:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{animation:none!important;transition:none!important}
+  .link .wire i{display:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#machine">Skip to content</a>
+<nav aria-label="Sheets"><ol>
+  <li><a href="#machine">Machine</a></li><li><a href="#senses">Senses</a></li><li><a href="#commands">Commands</a></li><li><a href="#layers">Layers</a></li>
+  <li><a href="#video">Video to motion</a></li><li><a href="#done">Done so far</a></li><li><a href="#rax">RAX and the ball</a></li>
+  <li class="navpart">Vision:</li><li><a href="#hypothesis">Sandbox</a></li><li><a href="#fence">Fenced agent</a></li><li><a href="#feed">Senses all</a></li><li><a href="#futures">10 futures</a></li><li><a href="#imitate">Imitate</a></li><li><a href="#records">Records</a></li><li><a href="#memory">Memory</a></li><li><a href="#loop">The loop</a></li><li><a href="#next">Next</a></li>
+</ol></nav>
+
+<header class="wrap hero">
+  <h1>The Unitree G1, inside and out</h1>
+  <p class="lede">A virtual matrix sandbox: a simulated G1 learns motions from ordinary video, is kept balanced by NVIDIA's frozen GEAR-SONIC controller, and is shaken with noisy, late sensors and hard pushes before any real robot. Everything here is simulation. No real G1 has been used.</p>
+  <p><a href="#hypothesis">Jump to the vision: a sandbox for every physical system, with an agent inside</a></p>
+</header>
+
+<main class="wrap">
+
+<!-- 1 ------------------------------------------------------------ -->
+<section class="sheet" id="machine" aria-labelledby="h-machine">
+  <span class="sheetno"></span>
+  <h2 id="h-machine">The machine</h2>
+  <div class="hero-grid">
+    <div>
+      <div class="controls" role="group" aria-label="Layers">
+        <button id="lyShell" aria-pressed="true">Outer shell</button>
+        <button id="lyJoints" aria-pressed="true">Skeleton and joints</button>
+        <button id="lySensors" aria-pressed="false">Sensors</button>
+        <button id="lyCompute" aria-pressed="false">Compute and control</button>
+      </div>
+      <div class="ctl-row"><label for="explode">Exploded view</label><input id="explode" type="range" min="0" max="100" value="0"></div>
+      <div class="ctl-row"><label for="jsel">Joint</label><select id="jsel" style="flex:1;min-width:0"></select></div>
+      <div class="readout" id="readout" aria-live="polite"></div>
+      <div class="ctl-row"><label for="angle">Angle</label><input id="angle" type="range" min="0" max="1" step="0.001" value="0"><span class="num" id="angleOut" style="min-width:64px;text-align:right">0°</span></div>
+      <div class="controls">
+        <button id="sweep" aria-pressed="false">Sweep this joint</button>
+        <button id="pStand">Standing pose</button>
+        <button id="pZero">All zeros</button>
+        <button id="vReset">Isometric view</button>
+        <button id="zIn" aria-label="Zoom in">Zoom +</button>
+        <button id="zOut" aria-label="Zoom out">Zoom −</button>
+      </div>
+    </div>
+    <div class="viewer" id="viewer">
+      <canvas id="c" tabindex="0" aria-label="3D model of the Unitree G1. Arrow keys turn it, plus and minus zoom. Use the Joint list to pick joints."></canvas>
+      <div class="tip" id="tip"></div>
+      <div class="scale" id="scale"></div>
+    </div>
+  </div>
+  <p style="margin-top:14px">Drag to turn it. Click a ring to read that joint, then move it about its real axis. A <b>joint</b> is one motor with one axis of rotation. <b>Torque</b> is the turning force it can give, in newton-metres (N·m).</p>
+  <div class="titleblock">
+    <div><span>Drawing</span>G1-29DoF with three-finger hands</div>
+    <div><span>Mass in the model</span><b id="mass" class="num"></b></div>
+    <div><span>Moving joints</span><b class="num">29 body + 14 hand = 43 (parts J01–J43)</b></div>
+    <div><span>Drawn by</span>SINGULANCE, from the Menagerie model</div>
+  </div>
+
+  <h3 style="margin-top:26px">Every joint, by group</h3>
+  <p class="gk">Range in degrees, torque limit in N·m, both read from the robot description file (XML). A <b>degree of freedom (DoF)</b> is one independent way to move, so 43 joints means 43 DoF. Click a row to find it on the model.</p>
+  <div class="groups" id="groups"></div>
+</section>
+
+<!-- 2 ------------------------------------------------------------ -->
+<section class="sheet" id="senses" aria-labelledby="h-senses">
+  <span class="sheetno"></span>
+  <h2 id="h-senses">What it senses</h2>
+  <p>An <b>IMU</b> (inertial measurement unit) feels rotation rate and acceleration. An <b>encoder</b> reads a joint's angle. Press "Sensors" above the 3D model to see where each sits.</p>
+  <div class="cols">
+    <div class="box"><h3>Measured</h3>
+      <div class="scroll"><table class="stackt">
+        <tr><th>Sensor</th><th>Where</th><th>Gives</th></tr>
+        <tr><td>Joint encoders</td><td>all 29 body joints</td><td>angle, and joint speed <span class="tag">general G1 knowledge</span></td></tr>
+        <tr><td>Pelvis IMU</td><td class="num">pelvis (0.045, 0, −0.083) m</td><td>rotation rate, acceleration. Our control stack uses this one.</td></tr>
+        <tr><td>Torso IMU</td><td class="num">torso (−0.040, −0.002, 0.148) m</td><td>same, not used by us</td></tr>
+        <tr><td>Depth camera (D435)</td><td class="num">torso (0.0576, 0.0175, 0.4299) m, pitched 47.6° down</td><td>colour and distance. Used by the ball task.</td></tr>
+        <tr><td>Lidar (Mid-360)</td><td class="num">torso (0.000, 0.000, 0.416) m</td><td>3D points. In the robot description only; we do not use it.</td></tr>
+        <tr><td>Finger joints</td><td>7 per hand</td><td>angle and torque (ball task)</td></tr>
+      </table></div>
+    </div>
+    <div class="box" style="border-color:var(--bad)"><h3 style="color:var(--bad)">Not measured, so it has to be worked out</h3>
+      <table class="stackt">
+        <tr><th>Missing</th><th>How we get it</th></tr>
+        <tr><td><b>Base velocity</b> (how fast the whole body moves)</td><td>Estimated by a filter from IMU and leg angles</td></tr>
+        <tr><td><b>Foot force</b> (is a foot on the ground?) <span class="tag">our hardware note</span></td><td>In simulation a noisy contact flag. On hardware it would be inferred from ankle torque.</td></tr>
+        <tr><td><b>Position in the room</b> and heading</td><td>Not observable from these sensors; heading drifts</td></tr>
+      </table>
+      <div class="note">A filter that blends the gyro, the accelerometer and "my foot is flat on the floor" is what keeps the estimate from drifting. Ours is called a contact-aided invariant EKF (extended Kalman filter).</div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 ------------------------------------------------------------ -->
+<section class="sheet" id="commands" aria-labelledby="h-commands">
+  <span class="sheetno"></span>
+  <h2 id="h-commands">What we can command</h2>
+  <p>For each joint you send five numbers, and a tiny loop on the motor turns them into torque. That loop is <b>PD control</b>: push toward the target (P, proportional), and brake by speed (D, derivative). <span class="tag">five-number interface: general G1 knowledge</span></p>
+  <div class="eq"><b>τ</b> = <b>kp</b>·(q* − q) + <b>kd</b>·(dq* − dq) + <b>τ<sub>ff</sub></b>
+    <span class="gk" style="display:block;font-family:var(--body);font-size:15px">τ torque · q* target angle · q actual angle · dq* target speed · dq actual speed · kp stiffness · kd damping · τ<sub>ff</sub> extra "feedforward" torque added blind. Our simulator uses kp·(q* − q) − kd·dq (dq* = 0, τ<sub>ff</sub> = 0).</span>
+  </div>
+  <div class="pd-grid" style="margin-top:16px">
+    <div>
+      <svg id="pdsvg" viewBox="0 0 420 380" role="img" aria-label="A joint arm chasing a draggable target"></svg>
+      <p class="gk">Drag the orange target. The blue arm is the joint; it carries an illustrative weight, so it sags below the target.</p>
+    </div>
+    <div>
+      <div class="controls" role="group" aria-label="Which motor">
+        <button data-m="knee" aria-pressed="true">Knee</button><button data-m="shoulder" aria-pressed="false">Shoulder</button><button data-m="wrist" aria-pressed="false">Wrist pitch</button>
+      </div>
+      <div class="ctl-row"><label for="kp">Stiffness kp</label><input id="kp" type="range" min="0" max="200" step="0.1"><span class="num" id="kpo" style="min-width:52px"></span></div>
+      <div class="ctl-row"><label for="kd">Damping kd</label><input id="kd" type="range" min="0" max="12" step="0.01"><span class="num" id="kdo" style="min-width:52px"></span></div>
+      <div class="ctl-row"><label for="tff">Feedforward</label><input id="tff" type="range" min="-20" max="20" step="0.5" value="0"><span class="num" id="tffo" style="min-width:52px"></span></div>
+      <div class="ctl-row"><label for="qt">Target angle</label><input id="qt" type="range" min="-90" max="90" step="1" value="40"><span class="num" id="qto" style="min-width:52px"></span></div>
+      <div class="readout num" id="pdread" style="min-height:0"></div>
+      <p class="gk" style="margin-top:8px">Presets are SONIC's real gains for that motor type (arms stiffened ×2.5, as we run them). The torque limit is the robot's. The arm's weight and length are made up for the picture.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 ------------------------------------------------------------ -->
+<section class="sheet" id="layers" aria-labelledby="h-layers">
+  <span class="sheetno"></span>
+  <h2 id="h-layers">The layers, from idea to motor and back</h2>
+  <p><b>Policy</b> = a trained neural network that turns what the robot knows into what to do. <b>Frozen</b> = we never retrain it. <b>Hz</b> = times per second.</p>
+  <div class="stack" id="stack"></div>
+  <div class="loopback">↺ Passes back up to SONIC: the predicted current state, 50 times a second. The sensors only show the past; the predictor rebuilds "now".</div>
+
+  <h3 style="margin-top:28px">Where SONIC runs, and what goes in and out</h3>
+  <div class="cols">
+    <div class="box">
+      <p><b>Today:</b> inside our simulator program on a Mac, on the CPU, through ONNX Runtime (a library that runs saved neural networks). NVIDIA GEAR-SONIC, the low-latency G1 variant.</p>
+      <p><b>On a real G1:</b> it would run on the robot's onboard computer and send targets to the motor controllers. <span class="tag">general knowledge, not done by us</span></p>
+      <p class="gk">Arm help we add on top, no training: arm targets are half SONIC, half our reference, and arm stiffness is ×2.5. Finger joints bypass SONIC entirely (it drives 29 body joints only).</p>
+    </div>
+    <div class="box">
+      <h3>Encoder: 1247 numbers → 64</h3>
+      <p class="gk">The next 10 frames of the motion we want (joint angles, speeds, body orientation), squeezed into a 64-number "token". In this mode 640 of the 1247 inputs are filled: <span class="num">10×(29+29+6)</span>.</p>
+      <h3>Decoder: 994 numbers → 29</h3>
+      <p class="gk">The token plus 10 past frames of the robot itself: <span class="num">64 + 10×(3+29+29+29+3) = 994</span> (rotation rate, angles, speeds, last action, gravity direction). Out: 29 joint actions, each turned into a target angle.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 ------------------------------------------------------------ -->
+<section class="sheet" id="video" aria-labelledby="h-video">
+  <span class="sheetno"></span>
+  <h2 id="h-video">Video to motion</h2>
+  <p><b>Retargeting</b> = turning a human's movement into the same movement on a robot with different proportions.</p>
+  <div class="flow">
+    <div class="step"><svg viewBox="0 0 100 70" aria-hidden="true"><rect x="8" y="10" width="84" height="50"/><path d="M42 24l20 11-20 11z"/></svg><b>Video</b><small>Any ordinary clip. One camera.</small></div>
+    <div class="step"><svg viewBox="0 0 100 70" aria-hidden="true"><circle cx="50" cy="12" r="6"/><path d="M50 18v24M50 24L32 36l-8-8M50 24l20 6 8-14M50 42L36 64M50 42l18 20"/><g fill="#ffb454" stroke="none"><circle cx="32" cy="36" r="3"/><circle cx="70" cy="30" r="3"/><circle cx="50" cy="42" r="3"/></g></svg><b>Pose</b><small>MediaPipe finds 33 body points per frame.</small></div>
+    <div class="step"><svg viewBox="0 0 100 70" aria-hidden="true"><circle cx="25" cy="14" r="5"/><path d="M25 19v22M25 25L12 34M25 25l13 9M25 41L17 62M25 41l8 21"/><path d="M46 35h12M54 30l5 5-5 5"/><rect x="70" y="8" width="14" height="11"/><path d="M77 20v22M77 25L64 34v8M77 25l13 9v8M77 41l-7 21M77 41l7 21"/></svg><b>Retarget</b><small>Same bone directions on G1's bone lengths, at 50 Hz.</small></div>
+    <div class="step"><svg viewBox="0 0 100 70" aria-hidden="true"><path d="M14 16l28 18 40-20" /><path d="M14 22l28 18 40-20" stroke="#ffb454" stroke-dasharray="4 4"/><circle cx="14" cy="16" r="4"/><circle cx="42" cy="34" r="4"/><circle cx="82" cy="14" r="4"/></svg><b>Exact arms</b><small>Arm angles re-solved to match the person's arm directions, then smoothed.</small></div>
+    <div class="step"><svg viewBox="0 0 100 70" aria-hidden="true"><rect x="26" y="14" width="48" height="42"/><path d="M36 14V6M50 14V6M64 14V6M36 56v8M50 56v8M64 56v8M26 26H16M26 40H16M74 26h10M74 40h10"/><circle cx="50" cy="35" r="9" stroke="#ffb454"/></svg><b>SONIC</b><small>Frozen. Decides joint targets and keeps balance.</small></div>
+    <div class="step"><svg viewBox="0 0 100 70" aria-hidden="true"><path d="M6 60h88M12 60l-6 8M30 60l-6 8M48 60l-6 8M66 60l-6 8M84 60l-6 8"/><circle cx="52" cy="14" r="6"/><path d="M52 20l-4 20M50 26l18-4M50 26l-16 8M48 40l-12 20M48 40l18 20"/></svg><b>Physics</b><small>MuJoCo simulator: gravity, contact, falls.</small></div>
+  </div>
+  <div class="cols">
+    <div id="ch-arms"></div>
+    <div id="ch-cameras"></div>
+  </div>
+  <div class="note">Against a video, the error compares the robot with what the pose finder saw, and the pose finder is itself about 20° off on real people with one camera. Root travel (walking across a room) from one camera is not reliable yet.</div>
+</section>
+
+<!-- 6 ------------------------------------------------------------ -->
+<section class="sheet" id="done" aria-labelledby="h-done">
+  <span class="sheetno"></span>
+  <h2 id="h-done">What we have done</h2>
+  <p>A <b>fall</b> means the pelvis drops below 0.45 m or the body tilts past 60°. A <b>seed</b> fixes the random noise, so runs can be repeated.</p>
+  <div class="cols">
+    <div>
+      <h3>Timeline</h3>
+      <ol class="tl">
+        <li><b>Webcam reacts to you.</b> Unitree's walking policy balances; arms block and mirror.</li>
+        <li><b>First video-style chain.</b> Motion capture to a tracker (TWIST): 10 s, no fall, 4.7° mean joint error.</li>
+        <li><time>21 Dec</time><b>Video imitation.</b> Arms, then legs. Exact arm solver: upper arm error 11° to 4.6°, forearm 25° to 4.5° (against the pose finder).</li>
+        <li class="f"><time>21 Dec</time><b>Ground truth bites.</b> On real people, one camera: upper arm 19.7°, forearm 21.9° off.</li>
+        <li><time>21 Dec</time><b>A general tracker (ProtoMotions).</b> 40 s karate kata, no fall.</li>
+        <li><b>Noisy sensors</b> (earlier tracker). Raw sensors: 16 of 16 runs fall standing still. Filtered: 0 of 16.</li>
+        <li><b>GEAR-SONIC</b> replaces the tracker, and a small RAX loop writes four tasks (reach, bow, squat, wave) that pass 3 of 3 noisy seeds.</li>
+        <li><time>23 Dec</time><b>Filter lag found</b> and removed.</li>
+        <li><time>23 Dec</time><b>Delay predictor</b> added.</li>
+        <li class="f" id="tlBall"></li>
+      </ol>
+    </div>
+    <div style="display:grid;gap:18px;min-width:0">
+      <div id="ch-trackers"></div>
+      <div id="ch-sensors"></div>
+    </div>
+  </div>
+  <h3 style="margin-top:22px">The two fixes, before and after</h3>
+  <p class="gk">Bars show the share of runs that fell; the label shows falls out of runs. Small counts are noisy: a difference of one or two is not a result.</p>
+  <div class="cols"><div id="ch-filter"></div><div style="display:grid;gap:18px;min-width:0"><div id="ch-predictor"></div><div id="ch-latency"></div></div></div>
+
+  <h3 style="margin-top:26px">What still fails</h3>
+  <div class="fails">
+    <div class="fail"><div class="big num">4/4</div><p><b>Horse-stance tutorial clip</b> falls at 5.2 s, with or without a push. The video reference asks for a full sit-down (knees to 2.6 rad, pelvis below 0.2 m). Following it faithfully means falling: the reference is not feasible.</p></div>
+    <div class="fail"><div class="big num">9/24</div><p><b>A model 30% wrong</b> still falls, even with the predictor. At 20% wrong: 5/24. With exact sensing: 2/24 and 0/24. Model error is now the main cost.</p></div>
+    <div class="fail"><div class="big num">3/12</div><p><b>Standing still at 20 ms delay with twice the noise</b> still falls.</p></div>
+    <div class="fail"><div class="big num">≈7%</div><p><b>A push near second 5 of the dance clip</b> still falls, about 0.75 s after impact. Exact state: 0 of 20.</p></div>
+    <div class="fail"><div class="big num">12/16</div><p><b>The horse-stance specialist policy</b> is brittle: a 200 N push drops it, even with perfect sensing. A supervisor that hands back to the general controller helps.</p></div>
+    <div class="fail"><div class="big num">2.3 m</div><p><b>Walking a video path</b>: the pelvis missed the reference path by 2.3 m on average. One camera cannot steer the robot's travel.</p></div>
+  </div>
+  <p class="gk" style="margin-top:12px">Not modelled yet: delay that changes from step to step, motor lag, dropped packets. All sensor noise levels are our own guesses, not measured on a G1.</p>
+</section>
+
+<!-- 8 ------------------------------------------------------------ -->
+<section class="sheet" id="rax" aria-labelledby="h-rax">
+  <span class="sheetno"></span>
+  <h2 id="h-rax">RAX: an agent explores, then writes the program</h2>
+  <p><b>RAX</b> (Robot Agent eXploration) is an open-source framework: a coding agent tries a task through tools, keeps notes, then compiles what worked into <span class="num">controller.py:main(ctx)</span>, which runs without the agent. Its authors report success on unseen scenes rising from 25% to 79% with more exploration, and programs up to 241× faster than the agent. <span class="tag">their claims, not ours</span></p>
+  <div class="flow" id="raxflow">
+    <div class="step"><svg viewBox="0 0 100 70" aria-hidden="true"><circle cx="40" cy="30" r="20"/><path d="M54 45l24 20"/><path d="M32 30h16M40 22v16" stroke="#ffb454"/></svg><b>Explore</b><small>Call tools one step at a time: look, reach, move, notice.</small></div>
+    <div class="step"><svg viewBox="0 0 100 70" aria-hidden="true"><path d="M28 6h32l14 14v44H28zM60 6v14h14M36 34h28M36 44h22M36 54h26"/></svg><b>Compile</b><small>Turn the winning steps into code that checks what it sees.</small></div>
+    <div class="step"><svg viewBox="0 0 100 70" aria-hidden="true"><path d="M20 35a30 24 0 0 1 56-12M80 35a30 24 0 0 1-56 12"/><path d="M76 10v14H62M24 60V46h14" stroke="#ffb454"/></svg><b>Rehearse</b><small>Run the program alone on fresh layouts.</small></div>
+    <div class="step"><svg viewBox="0 0 100 70" aria-hidden="true"><path d="M20 62h60M50 62V12M22 20h56M22 20l-12 22h24zM78 20L66 42h24z"/></svg><b>Judge</b><small>Frozen program, 20 layouts it has not seen. A hidden rule scores it.</small></div>
+  </div>
+  <div class="cols">
+    <div class="box">
+      <h3>Exactly where it sits</h3>
+      <table>
+        <tr><td><b>Agent and its program</b></td><td>RAX. Chooses where hands and body should go.</td></tr>
+        <tr><td><b>Joint targets</b>, 29 angles + hand closure, 50 Hz</td><td>the only thing it sends</td></tr>
+        <tr><td><b>GEAR-SONIC</b></td><td>frozen; follows and balances</td></tr>
+        <tr><td><b>PD on each motor</b></td><td>the agent never sends torques</td></tr>
+      </table>
+      <p class="gk">The nuance: hand closure goes straight to the finger motors' PD, and the arm targets are blended half-and-half with SONIC's.</p>
+    </div>
+    <div class="box">
+      <h3>The path the ball task actually uses</h3>
+      <p class="gk">Simpler than sheet 4: noisy joint encoders and IMU orientation go straight to SONIC. <b>No added delay, no invariant EKF, no predictor, no pushes.</b> So a good score here says nothing yet about late sensors.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top:26px">The experiment: pick up a ball</h3>
+  <div class="ball" id="ball">
+    <div class="cols">
+      <div>
+        <svg class="dia ballsvg" viewBox="0 0 420 300" role="img" aria-label="Sketch of the set-up: robot with head camera, table, ball">
+          <path d="M20 270h390" stroke="#4a9fc4" fill="none"/>
+          <g stroke="#8adcf7" fill="none" stroke-width="1.6">
+            <circle cx="90" cy="70" r="20"/><rect x="72" y="92" width="40" height="72"/><path d="M80 164l-6 52v54M104 164l8 52v54M108 108l48 36 58 10"/><circle cx="214" cy="154" r="7"/>
+            <path d="M190 180h190v12H190zM200 192v78M370 192v78"/>
+          </g>
+          <circle cx="258" cy="168" r="12" fill="#ffb454"/>
+          <path d="M104 72L340 180M104 72L214 182" stroke="#ffb454" stroke-dasharray="5 5" fill="none"/>
+          <rect x="102" y="66" width="10" height="10" fill="#ffb454"/>
+          <path d="M392 180v90M386 180h12M386 270h12" stroke="#9cbdd6" fill="none"/>
+          <text x="118" y="58" font-size="17">head depth camera</text>
+          <text x="234" y="118" font-size="17">ball 67 mm, 58 g</text><path d="M290 124L262 154" stroke="#9cbdd6" fill="none"/>
+          <text x="214" y="232" font-size="17">table 0.70–0.80 m</text>
+        </svg>
+      </div>
+      <div>
+        <p><b>Goal:</b> lift the ball at least 10 cm above the table, touching only the hand, robot upright, held for 2 seconds. Each try has 60 s. Table height, ball position and colours change every time.</p>
+        <p><b>The agent gets:</b> the head camera's colour and depth picture, joint and finger readings, and tools for inverse kinematics (<b>IK</b>: work out joint angles that put the hand at a point). It never sees the true ball position.</p>
+        <p class="gk">Budget: 30 exploration episodes and 30 rehearsals, then the frozen program is judged on 20 fresh layouts.</p>
+        <div id="ballState" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 ------------------------------------------------------------ -->
+<section class="sheet" id="hypothesis" aria-labelledby="h-hyp">
+  <span class="sheetno"></span>
+  <p class="idea">The vision, idea 1 of 7 <span class="badge h">○ HYPOTHESIS</span></p>
+  <h2 id="h-hyp">Every physical system gets its own virtual matrix sandbox</h2>
+  <p class="lede">A physics twin of the machine, with the same body, the same controller and the same sensors, where changes are tried, broken and measured before they touch the real one. <b>This is a claim to test, not a result.</b> The G1 is the first example.</p>
+  <p class="key">How to read the badges: <span class="badge m">● MEASURED</span> we ran it and have the number (in simulation unless it says otherwise). <span class="badge t">◐ BEING TESTED</span> running now, no result yet. <span class="badge h">○ HYPOTHESIS</span> an idea, not built or not proven.</p>
+  <div class="twin">
+    <div class="box"><h3>The real machine</h3><ul><li>body</li><li>controller</li><li>sensors</li></ul><p class="gk">No real G1 connected yet.</p></div>
+    <div class="same" aria-hidden="true"><span>same</span></div>
+    <div class="box sand"><h3>Its sandbox</h3><ul><li>the same body, as a physics model</li><li>the same controller, GEAR-SONIC</li><li>the same sensors, with noise and delay we assume</li></ul><p class="gk">This exists for the G1, in simulation.</p></div>
+  </div>
+  <div class="board">
+    <div class="ev yes"><div class="status">● Supported, in simulation, one robot</div>
+      <ul><li>It found a fault invisible without it: 13 ms of filter lag. Removing it: dance clip with push 5/12 to 0/12 falls.</li><li>Delay predictor: 11/48 falls to 0/48 on six clips.</li><li>Tests can fail: weak policies, huge payloads and long delays all fail them.</li></ul></div>
+    <div class="ev no"><div class="status">○ Not proven: real hardware</div>
+      <ul><li>No real G1 has been used.</li><li>Sensor noise and delay are assumed, not measured.</li><li>The sandbox has not yet predicted anything a real robot then did.</li></ul></div>
+    <div class="ev no"><div class="status">○ Not proven: an agent working alone</div>
+      <ul><li>The fixes so far came from people and agents working together.</li><li>The four small RAX-lite tasks used joint sensing only: no camera, no objects.</li><li id="evBall"></li></ul></div>
+    <div class="ev no"><div class="status">○ Not proven: a second robot</div>
+      <ul><li>An early arm-only test (fixed body, no balance) covered other robot models. It is not this sandbox.</li><li>The noisy, delayed, pushed stack runs only on the G1.</li></ul></div>
+  </div>
+</section>
+
+<section class="sheet" id="fence" aria-labelledby="h-fence">
+  <span class="sheetno"></span>
+  <p class="idea">The vision, idea 2 of 7 <span class="badge h">○ HYPOTHESIS</span></p>
+  <h2 id="h-fence">A coding agent lives inside, on its own fenced-off share of the computer</h2>
+  <p>A <b>CPU</b> is the processor that runs programs. The idea: give the agent a fixed share of it, so whatever the agent does, the loop that keeps the robot balanced never waits and is never touched.</p>
+  <div class="fence">
+    <div class="box"><h3>Balance side, reserved</h3><p>GEAR-SONIC 50 times a second, the state estimator, and the PD loop on every motor.</p></div>
+    <div class="wall"><span>fence: its own CPU share, no way to the motors</span></div>
+    <div class="box sand"><h3>Sandbox side, the agent's share</h3><p>The agent, the programs it writes, and its practice copies of the world. It can only hand over targets.</p></div>
+  </div>
+  <div class="today"><b>Today there is no such fence.</b> The agent's model runs in the cloud, and the code it writes runs as normal processes on this Mac.</div>
+</section>
+<section class="sheet" id="feed" aria-labelledby="h-feed">
+  <span class="sheetno"></span>
+  <p class="idea">The vision, idea 3 of 7 <span class="badge m">● MEASURED</span> <span class="gk">in simulation</span> <span class="badge h">○ HYPOTHESIS</span> <span class="gk">on a robot</span></p>
+  <h2 id="h-feed">The agent sees all the sensor data, including live data</h2>
+  <div class="scroll"><table class="stackt feed"><tr><th>Feed</th><th>What the agent gets</th><th>In simulation</th><th>On a real G1</th></tr><tr><td><b>Colour camera</b></td><td>480 × 640 picture from the head camera</td><td><span class="badge m">● MEASURED</span><span class="sr"> in simulation</span></td><td><span class="badge h">○ HYPOTHESIS</span></td></tr><tr><td><b>Depth</b></td><td>distance for every pixel, with noise</td><td><span class="badge m">● MEASURED</span><span class="sr"> in simulation</span></td><td><span class="badge h">○ HYPOTHESIS</span></td></tr><tr><td><b>Joints</b></td><td>29 angles and speeds</td><td><span class="badge m">● MEASURED</span><span class="sr"> in simulation</span></td><td><span class="badge h">○ HYPOTHESIS</span></td></tr><tr><td><b>IMU</b></td><td>which way is up, and turn rate</td><td><span class="badge m">● MEASURED</span><span class="sr"> in simulation</span></td><td><span class="badge h">○ HYPOTHESIS</span></td></tr><tr><td><b>Fingers</b></td><td>14 angles</td><td><span class="badge m">● MEASURED</span><span class="sr"> in simulation</span></td><td><span class="badge h">○ HYPOTHESIS</span></td></tr><tr><td><b>Finger torque</b></td><td>14 values: how hard each finger motor pushes</td><td><span class="badge m">● MEASURED</span><span class="sr"> in simulation</span></td><td><span class="badge h">○ HYPOTHESIS</span></td></tr></table></div>
+  <div class="today">In the simulator the agent asks for a snapshot when it wants one; it is not a continuous stream. The simulated clock only moves when the robot moves, so the world waits while the agent thinks. A real robot will not wait. No real robot has been connected.</div>
+</section>
+<section class="sheet" id="futures" aria-labelledby="h-futures">
+  <span class="sheetno"></span>
+  <p class="idea">The vision, idea 4 of 7 <span class="badge t">◐ BEING TESTED</span></p>
+  <h2 id="h-futures">Try 10 futures, then act on the best one</h2>
+  <p>Copy the present moment into the sandbox, let 10 candidate actions play out faster than real time, then carry out only the winner.</p>
+  <figure class="fut">
+    <div class="futview" id="futview"><canvas id="fc" role="img" aria-label="Illustration: ten ghost copies of the robot each try a different reach; the best one becomes the solid robot"></canvas><div id="futlabels" aria-hidden="true"></div><p class="illus">Illustration, not a recorded test</p></div>
+    <figcaption>
+      <p id="futcap" aria-live="polite"></p>
+      <div class="btns"><button type="button" id="futplay">Pause</button><button type="button" id="futstep">Next step</button></div>
+    </figcaption>
+  </figure>
+  <div class="results" id="futres"></div>
+  <p class="gk">A catch for the real world: a simulator can copy its own present exactly. From a real robot's sensors we can only estimate the present, so the 10 futures start from a best guess.</p>
+</section>
+<section class="sheet" id="imitate" aria-labelledby="h-imitate">
+  <span class="sheetno"></span>
+  <p class="idea">The vision, idea 5 of 7 <span class="badge h">○ HYPOTHESIS</span></p>
+  <h2 id="h-imitate">Learn a skill by imitation, with RAX</h2>
+  <p>A video gives the motion. The agent then finds what does not work for this body, repairs it and rehearses until it holds.</p>
+  <ol class="chain">
+    <li><b>Watch a video, get a motion</b> <span class="badge m">● MEASURED</span><span>Built, in simulation. See "Video to motion".</span></li>
+    <li><b>Agent finds what fails</b> <span class="badge h">○ HYPOTHESIS</span><span>Example waiting for it: the horse-stance clip falls 4 of 4 times, because the motion asks for a full sit-down.</span></li>
+    <li><b>Agent repairs the motion</b> <span class="badge h">○ HYPOTHESIS</span><span>Keep the intent, drop what the body cannot do.</span></li>
+    <li><b>Rehearse, then keep as a skill</b> <span class="badge h">○ HYPOTHESIS</span><span>A program that can be run and checked again.</span></li>
+  </ol>
+</section>
+<section class="sheet" id="records" aria-labelledby="h-records">
+  <span class="sheetno"></span>
+  <p class="idea">The vision, idea 6 of 7 <span class="badge h">○ HYPOTHESIS</span></p>
+  <h2 id="h-records">Every trial's parameter changes are recorded, to train on later</h2>
+  <p>A <b>parameter</b> is a setting the agent changed, such as how hard to squeeze. A <b>policy</b> is a trained network that turns what the robot knows into what to do.</p>
+  <div class="cols">
+    <div class="box"><h3>One trial record <span class="gk">example layout, no real data</span></h3>
+      <table><tr><td>What it saw</td><td>ball position, table height</td></tr><tr><td>What it changed</td><td>grip strength, approach height</td></tr><tr><td>What it did</td><td>joint targets over time</td></tr><tr><td>What happened</td><td>lifted, slipped or fell</td></tr></table></div>
+    <div class="box"><h3>Later use</h3><p>Many records become training data to train or fine-tune a policy. <span class="badge h">○ HYPOTHESIS</span></p><p class="gk">No training has been done, by choice. Today's test runs leave logs and result files; they are not yet organised as training data.</p></div>
+  </div>
+</section>
+<section class="sheet" id="memory" aria-labelledby="h-memory">
+  <span class="sheetno"></span>
+  <p class="idea">The vision, idea 7 of 7 <span class="badge t">◐ BEING TESTED</span></p>
+  <h2 id="h-memory">ICARUS as the robot's memory</h2>
+  <p><b>ICARUS</b> is SINGULANCE's long-term memory system. For a robot, the loop is: save an experience, recall it at the next decision, and correct it when the world changes, so the old version stops coming back.</p>
+  <ol class="chain row3"><li><b>Save</b><span>what worked, what failed, where things were</span></li><li><b>Recall</b><span>before acting</span></li><li><b>Correct</b><span>link the new fact to the old one, which retires it</span></li></ol>
+  <div class="cols">
+    <div class="box"><h3>From the research log <span class="badge m">● MEASURED</span></h3>
+      <p class="gk">Toy set-ups, not the G1: a Sawyer arm and a simple reaching scene.</p>
+      <ul><li>A goal shown briefly, then hidden: 0 of 30 without memory, 30 of 30 with it.</li><li>Object moved, on the arm task: no memory 13% success, memory without linked corrections 53%, with linked corrections 100%.</li><li>A plain newest-first list also scored 100%. These tests do not show ICARUS beating a simple list.</li><li>Without linked corrections it did worse than the list.</li></ul></div>
+    <div class="box"><h3>Limits the log states</h3><ul><li>Simulation only, toy environments, no camera.</li><li>Lookup by exact words or unique codes, not by similarity.</li><li>Small samples, mostly one run of 10 to 40 tries.</li><li>Its old jump-learning results are marked invalid (a physics bug) and are left out here.</li></ul>
+      <p class="gk">Source: SINGULANCE research log, "Building a Memory Engine for Physical AI", 31 October 2026, <a href="https://blog.singulancelabs.com">blog.singulancelabs.com</a></p></div>
+  </div>
+  <div class="results" id="memres"></div>
+</section>
+<section class="sheet" id="loop" aria-labelledby="h-loop">
+  <span class="sheetno"></span>
+  <p class="idea">The vision, put together <span class="badge h">○ HYPOTHESIS</span></p>
+  <h2 id="h-loop">How the pieces join</h2>
+  <ol class="loop"><li class="node"><b>Sensors</b><span>camera, depth, joints, IMU, fingers</span></li><li class="arrow"><span class="badge t" data-r="memory">◐ BEING TESTED</span><span>memory is tested separately, not yet joined to the 10-futures step</span></li><li class="node"><b>Memory recall</b><span>what happened last time in this situation</span></li><li class="arrow"><span class="badge t" data-r="memory">◐ BEING TESTED</span><span>memory is tested separately, not yet joined to the 10-futures step</span></li><li class="node"><b>Agent or skill proposes</b><span>several candidate actions</span></li><li class="arrow"><span class="badge t" data-r="futures">◐ BEING TESTED</span><span>the 10-futures test</span></li><li class="node"><b>Sandbox tries them</b><span>and scores each one</span></li><li class="arrow"><span class="badge t" data-r="futures">◐ BEING TESTED</span><span>picking the best</span></li><li class="arrow"><span class="badge m">● MEASURED</span><span>the path into SONIC itself exists: agent targets drive it, in simulation</span></li><li class="node"><b>GEAR-SONIC</b><span>follows the winner and keeps balance</span></li><li class="arrow"><span class="badge t" data-r="memory">◐ BEING TESTED</span><span>memory is tested separately, not yet joined to the 10-futures step</span></li><li class="node"><b>Outcome goes back to memory</b><span>saved, and old beliefs corrected</span></li></ol>
+  <div class="today">↺ Then round again. <b>No end-to-end run of this whole loop has been reported.</b></div>
+</section>
+<!-- 9 ------------------------------------------------------------ -->
+<section class="sheet" id="next" aria-labelledby="h-next">
+  <span class="sheetno"></span>
+  <h2 id="h-next">What comes next</h2>
+  <ol class="tl">
+    <li><b>Record real G1 sensor logs</b> to calibrate the model: still (noise and bias), standing and walking (contact impacts), and one joint wiggled on a support frame (delay). Recorder and analyser are written; neither has touched hardware.</li>
+    <li><b>Model what we skip:</b> delay that varies, motor lag, lost packets.</li>
+    <li id="nxBall"></li>
+    <li id="nxTests"><b>Finish the 10-futures and memory tests</b>, then wire the loop end to end.</li>
+    <li><b>Fence the agent's CPU share</b> and show the balance loop never waits.</li>
+    <li><b>A second robot</b> through the same noisy, delayed, pushed tests.</li>
+    <li><b>Real hardware</b>, supported first, with an emergency stop in hand.</li>
+  </ol>
+  <div class="note">Measure the real delay first. Without the predictor, SONIC falls at 20 ms. Longer delays were tested on one clip only, up to 60 ms.</div>
+</section>
+
+<footer>
+  G1 3D model and meshes: MuJoCo Menagerie <span class="num">unitree_g1</span>, © 2016–2023 HangZhou YuShu TECHNOLOGY CO., LTD. ("Unitree Robotics"), BSD 3-Clause (see <a href="THIRD_PARTY.txt">THIRD_PARTY.txt</a>); meshes simplified for this page. three.js r149, MIT. GEAR-SONIC weights: NVIDIA Open Model License. Every figure's origin: <a href="SOURCES.md">SOURCES.md</a>. <span id="fkcheck"></span>
+</footer>
+</main>
+
+<script src="three.min.js"></script>
+<script src="g1_data.js"></script>
+<script src="facts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

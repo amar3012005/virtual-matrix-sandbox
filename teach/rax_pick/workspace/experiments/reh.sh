@@ -1,0 +1,2 @@
+cd "$(dirname "$0")/.."; for i in $(seq $1); do ../../../.venv/bin/python rob.py rehearse "{\"source\": \"$PWD/code/pick_ball\"}" > output/r.json; ../../../.venv/bin/python -c "
+import json;d=json.load(open('output/r.json'));print({k:v for k,v in d.items() if not isinstance(v,str) or len(v)<200});t=max([v for v in d.values() if isinstance(v,str)],key=len);n=$(ls output/reh_*.txt 2>/dev/null | wc -l);open('output/reh_%d.txt'%n,'w').write(t);print(n,[l[:150] for l in t.splitlines() if not l.startswith('  t') and not l.startswith('  c')])"; done
