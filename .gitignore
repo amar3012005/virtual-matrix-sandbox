@@ -34,3 +34,5 @@ teach/out/*
 !teach/out/restack/
 teach/out/restack/*
 !teach/out/restack/explore/
+!licenses/
+!licenses/*
